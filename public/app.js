@@ -17,6 +17,7 @@ const ICONS = {
   swords: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 4.2V13h2.3v2.2h-2.3V21h-4.4v-5.8H7.5V13h2.3V6.2z"/></svg>',
   crown: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 19h18l-1.4-11-4.3 3.4L12 5 8.7 11.4 4.4 8z"/></svg>',
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>',
+  sword: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5L11 13l-1.5 1.5"/><path d="M9 11l4 4"/><path d="M9.5 14.5L5 19"/><path d="M4 20l1.5-1.5"/></svg>',
 };
 
 const socket = io({ autoConnect: true });
@@ -546,6 +547,74 @@ function soldierIcons(n) {
   return html;
 }
 
+// صور نهاية المعركة: فرسان راكبين ورافعين الراية (نصر) أو جرحى (خسارة)
+function warArt(kind) {
+  if (kind === 'win') {
+    return `<svg viewBox="0 0 200 130" class="art-svg" aria-hidden="true">
+      <circle cx="150" cy="38" r="40" fill="#fbbf24" opacity=".07"/>
+      <circle cx="150" cy="38" r="22" fill="#fbbf24" opacity=".09"/>
+      <path d="M6 116h188" stroke="#2a3550" stroke-width="3" stroke-linecap="round"/>
+      <g opacity=".42" transform="translate(2,20) scale(.62)">
+        <ellipse cx="86" cy="86" rx="34" ry="17" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+        <path d="M104 78l10-24 14-2-4 26z" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+        <path d="M128 46l22-2 2 12-22 4z" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+        <path d="M54 78c-10 6-12 20-10 30" stroke="#1b2740" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <g stroke="#1b2740" stroke-width="7" stroke-linecap="round">
+          <path d="M108 100l2 14M96 102l-2 12M66 100l-2 14M78 102l2 12"/>
+        </g>
+        <path d="M84 70l4-24h14l-2 24z" fill="#22304d" stroke="#3c4d70" stroke-width="2"/>
+        <circle cx="94" cy="40" r="8" fill="#22304d" stroke="#3c4d70" stroke-width="2"/>
+        <path d="M90 52l18-18" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+        <path d="M108 34l6-24" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <ellipse cx="84" cy="86" rx="36" ry="18" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+      <path d="M104 78l10-26 16-2-6 28z" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+      <path d="M120 50l26-4 4 14-26 6z" fill="#1b2740" stroke="#3c4d70" stroke-width="2"/>
+      <path d="M124 48l4-12 6 10z" fill="#1b2740" stroke="#3c4d70" stroke-width="1.8"/>
+      <circle cx="140" cy="56" r="1.8" fill="#22d3ee"/>
+      <path d="M126 52l14-2" stroke="#3c4d70" stroke-width="2" stroke-linecap="round"/>
+      <path d="M50 78c-12 6-14 22-12 34" stroke="#1b2740" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g stroke="#1b2740" stroke-width="8" stroke-linecap="round">
+        <path d="M106 100l2 14M92 102l-2 12M64 100l-2 14M76 102l2 12"/>
+      </g>
+      <g stroke="#3c4d70" stroke-width="2" stroke-linecap="round">
+        <path d="M108 114h6M90 114h6M62 114h6M78 114h6"/>
+      </g>
+      <rect x="68" y="68" width="30" height="11" rx="4" fill="#fbbf24" opacity=".9"/>
+      <path d="M80 70l4-26h14l-2 26z" fill="#22304d" stroke="#3c4d70" stroke-width="2"/>
+      <circle cx="91" cy="36" r="9" fill="#22304d" stroke="#3c4d70" stroke-width="2"/>
+      <path d="M84 30q7-8 14 0" stroke="#fbbf24" stroke-width="2.4" fill="none"/>
+      <path d="M88 50l16-18" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+      <path d="M104 32l10-26" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+      <path d="M114 6q20 8 36-1v20q-18 9-36 1z" fill="#fbbf24"/>
+      <path d="M114 6q20 8 36-1v6q-18 9-36 1z" fill="#ffe08a"/>
+      <circle cx="114" cy="6" r="3.2" fill="#ffe08a"/>
+      <g fill="#22d3ee"><circle cx="160" cy="20" r="1.8"/><circle cx="174" cy="34" r="1.2"/><circle cx="40" cy="28" r="1.4"/><circle cx="30" cy="52" r="1"/></g>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 200 130" class="art-svg" aria-hidden="true">
+    <circle cx="120" cy="66" r="46" fill="#22d3ee" opacity=".05"/>
+    <path d="M6 116h188" stroke="#2a3550" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="86" cy="84" rx="36" ry="17" fill="#14202f" stroke="#33546b" stroke-width="2"/>
+    <path d="M108 84l22 12 4 16-16-8-14-12z" fill="#14202f" stroke="#33546b" stroke-width="2"/>
+    <path d="M132 106l20 6-4 12-18-8z" fill="#14202f" stroke="#33546b" stroke-width="2"/>
+    <path d="M136 108l4-8 5 8z" fill="#14202f" stroke="#33546b" stroke-width="1.6"/>
+    <path d="M52 80c-12 6-14 22-12 32" stroke="#14202f" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <g stroke="#14202f" stroke-width="8" stroke-linecap="round">
+      <path d="M104 98l4 14M90 100l-4 12M64 98l-2 14M78 100l4 12"/>
+    </g>
+    <path d="M74 76h14" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+    <path d="M80 70l12-18 16 8-8 18z" fill="#1b2740" stroke="#33546b" stroke-width="2"/>
+    <circle cx="112" cy="52" r="9" fill="#1b2740" stroke="#33546b" stroke-width="2"/>
+    <path d="M116 60l10 12" stroke="#33546b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M104 64l-14-30" stroke="#7f8ea8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M90 34q-18 6-26 20l8 8q10-12 24-14z" fill="#a07a25" opacity=".7"/>
+    <path d="M140 112l16-10" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M162 114l12 2" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="158" cy="112" r="1.8" fill="#22d3ee" opacity=".7"/>
+  </svg>`;
+}
+
 function renderWar() {
   const war = state.war;
   const byId = {};
@@ -581,13 +650,21 @@ function renderWar() {
           <div class="war-army">${soldierIcons(sx)}</div>
           <div class="war-count">${ar(sx)} صح</div>
         </div>
-        <div class="war-mid">ضد</div>
+        <div class="war-clash" aria-hidden="true">
+          <span class="sword a">${ICONS.sword}</span>
+          <span class="sword b">${ICONS.sword}</span>
+          <span class="clash-spark"></span>
+        </div>
         <div class="war-side defender">
           <div class="war-name" style="color:${COLORS[py.color]}">${escapeHtml(py.name)}${g.shield ? ' · درع' : ''}</div>
           <div class="war-army">${soldierIcons(sy)}</div>
           <div class="war-count">${ar(sy)} صح</div>
         </div>
         <div class="war-result">${result}</div>
+        ${outcome === 'draw' ? '' : `<div class="war-arts">
+          <figure class="war-art win"><div class="art-frame">${warArt('win')}</div><figcaption>${escapeHtml(outcome === 'x' ? px.name : py.name)} — نصر</figcaption></figure>
+          <figure class="war-art lose"><div class="art-frame">${warArt('lose')}</div><figcaption>${escapeHtml(outcome === 'x' ? py.name : px.name)} — خسارة</figcaption></figure>
+        </div>`}
       </div>`;
     })
     .join('');

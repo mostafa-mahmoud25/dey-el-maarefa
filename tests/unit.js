@@ -203,8 +203,10 @@ console.log('9) المساعدات: ٥٠/٥٠ وتبديل السؤال ووقت
   assert.strictEqual(a.hiddenOptions.length, 2);
   const wrongHidden = a.hiddenOptions.every((i) => i !== before.a);
   assert.ok(wrongHidden, 'الاختيارات المخفية لازم تكون غلط');
-  const blocked = room.useHelper(a.id, 'swap');
-  assert.ok(blocked.error, 'مساعدة واحدة بس في السؤال');
+  const second = room.useHelper(a.id, 'shield');
+  assert.ok(second.ok, 'مساعدتين في نفس السؤال مسموحين');
+  assert.ok(a.shield, 'الدرع اتفعل في نفس السؤال');
+  assert.strictEqual(a.helpers.length, HELPER_KEYS.length - 2, 'كل مساعدة بتتحسب');
 
   room.clearTimer();
   room.beginQuestion();
@@ -223,7 +225,7 @@ console.log('9) المساعدات: ٥٠/٥٠ وتبديل السؤال ووقت
   ok('٥٠/٥٠ + التبديل + الوقت الإضافي شغالين');
 }
 
-console.log('10) عقوبة الخسران: مساعدة عشوائية بتتشال في الجولة اللي بعدها');
+console.log('10) عقوبة الخسران: مساعدة عشوائية بتتشال لباقي المباراة');
 {
   const { room, players } = newRoom(2);
   startRound(room);
@@ -231,12 +233,33 @@ console.log('10) عقوبة الخسران: مساعدة عشوائية بتتش
   resolveWar(room);
   assert.strictEqual(room.phase, 'round_summary');
   assert.ok(room.penaltyFlags.has(players[1].id), 'اللي خسر لازم يتعلم');
+  assert.strictEqual(players[1].helpers.length, HELPER_KEYS.length - 1, 'المساعدة بتتشال على طول');
+  assert.strictEqual(players[0].helpers.length, HELPER_KEYS.length);
   room.clearTimer();
   room.beginRound();
   room.clearTimer();
-  assert.strictEqual(players[1].helpers.length, HELPER_KEYS.length - 1);
+  assert.strictEqual(players[1].helpers.length, HELPER_KEYS.length - 1, 'المساعدة مش بترجع في الجولة الجديدة');
   assert.strictEqual(players[0].helpers.length, HELPER_KEYS.length);
-  ok('الخسران فقد مساعدة واحدة بس');
+  ok('الخسران فقد مساعدة واحدة للأبد');
+}
+
+console.log('10ب) الخسران كذا مرة: مساعدة واحدة كل جولة، ومفيش رجوع');
+{
+  const { room, players } = newRoom(2);
+  const [a, b] = players;
+  startRound(room);
+  for (let r = 0; r < 3; r++) {
+    for (let i = 0; i < room.questionsPerRound; i++) playQuestion(room, { [a.id]: true, [b.id]: false });
+    resolveWar(room);
+    room.clearTimer();
+    if (room.phase === 'round_summary') { room.beginRound(); room.clearTimer(); }
+  }
+  assert.strictEqual(b.helpers.length, 1, '٣ جولات خسارة = ٣ مساعدات اتشالوا');
+  b.helpers = [];
+  room.penaltyFlags.clear();
+  room.penalizeLifeline(b);
+  assert.strictEqual(b.helpers.length, 0, 'مفيش مساعدات تتبقى لما تخلص');
+  ok('المساعدات بتخلص ومش بترجع');
 }
 
 console.log('11) الفوز بالاستيلاء الكامل على المملكة');

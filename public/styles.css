@@ -483,7 +483,62 @@ body { position: relative; }
 .soldier-more { font-size: .72rem; color: var(--muted); }
 .soldier-none { font-size: .7rem; color: #64748b; }
 .war-count { font-size: .68rem; color: var(--muted); }
-.war-mid { font-size: .7rem; color: var(--muted); }
+.war-clash { position: relative; width: 44px; height: 40px; display: grid; place-items: center; }
+.war-clash .sword {
+  position: absolute; width: 22px; height: 22px; color: #cbd5e1;
+  filter: drop-shadow(0 0 4px rgba(226, 232, 240, .35));
+  transform-origin: 50% 50%;
+}
+.war-clash .sword.a { left: 1px; top: 8px; animation: strikeA 2.6s ease 1.4s infinite; }
+.war-clash .sword.b { right: 1px; top: 8px; animation: strikeB 2.6s ease 1.4s infinite; }
+.clash-spark {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fbbf24 45%, transparent 70%);
+  opacity: 0; animation: sparkFlash 2.6s ease 1.4s infinite;
+}
+.war-arts {
+  grid-column: 1 / -1;
+  display: flex; gap: 8px; justify-content: center;
+  margin-top: 6px;
+  animation: artIn .55s ease 2.4s both;
+}
+.war-art {
+  margin: 0; flex: 1 1 0; max-width: 170px;
+  border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--card-line);
+}
+.war-art .art-frame { line-height: 0; display: block; }
+.war-art svg { width: 100%; height: auto; display: block; }
+.war-art figcaption { font-size: .62rem; color: var(--muted); padding: 3px 4px 5px; text-align: center; }
+.war-art.win { border-color: rgba(251, 191, 36, .35); }
+.war-art.lose { border-color: rgba(34, 211, 238, .25); }
+.war-art.win .art-frame { background: radial-gradient(70% 80% at 72% 26%, rgba(251, 191, 36, .14), transparent 72%); }
+.war-art.lose .art-frame { background: radial-gradient(70% 80% at 60% 50%, rgba(34, 211, 238, .10), transparent 72%); }
+.war-art.win figcaption { color: var(--gold-2); }
+.war-art.lose figcaption { color: #7dd3fc; }
+
+@keyframes strikeA {
+  0% { transform: rotate(58deg) translate(4px, 2px); }
+  46% { transform: rotate(20deg) translate(-2px, 0); }
+  56% { transform: rotate(30deg) translate(0, 1px); }
+  100% { transform: rotate(58deg) translate(4px, 2px); }
+}
+@keyframes strikeB {
+  0% { transform: rotate(-58deg) translate(-4px, 2px); }
+  46% { transform: rotate(-20deg) translate(2px, 0); }
+  56% { transform: rotate(-30deg) translate(0, 1px); }
+  100% { transform: rotate(-58deg) translate(-4px, 2px); }
+}
+@keyframes sparkFlash {
+  0%, 40% { opacity: 0; transform: scale(.4); }
+  48% { opacity: 1; transform: scale(1.5); }
+  62% { opacity: 0; transform: scale(.6); }
+  100% { opacity: 0; transform: scale(.4); }
+}
+@keyframes artIn {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .war-result {
   grid-column: 1 / -1;
   text-align: center;

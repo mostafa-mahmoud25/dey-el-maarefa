@@ -438,17 +438,9 @@ class Room {
       p.hiddenOptions = [];
       p.ownQuestion = null;
     }
-    // Every round everyone is back to four lifelines; anyone who lost a
-    // castle or lost a battle last round has one removed at random.
+    // Lifelines are never refilled: whatever a player has left carries over
+    // to the next round, and losses already took theirs for good.
     const alive = this.alivePlayers();
-    for (const p of alive) {
-      p.helpers = HELPER_KEYS.slice();
-      if (this.penaltyFlags.has(p.id)) {
-        const drop = p.helpers[rand(p.helpers.length)];
-        p.helpers = p.helpers.filter((h) => h !== drop);
-        this.log_(`${p.name} خسر في الجولة اللي فاتت — فقد مساعدة "${HELPERS[drop].name}" في الجولة دي.`);
-      }
-    }
     this.penaltyFlags.clear();
     this.roundQuestions = this.takeQuestions(this.questionsPerRound);
     this.log_(`بدأت الجولة ${this.round} من ${this.maxRounds}.`);
@@ -601,8 +593,8 @@ class Room {
       else if (!myCorrect && theirCorrect) outcome = 'defender_win';
       else if (myCorrect && theirCorrect) outcome = 'both_stand';
       else outcome = 'both_damaged';
-      if (outcome === 'attacker_win') this.penaltyFlags.add(t.id);
-      if (outcome === 'defender_win') this.penaltyFlags.add(p.id);
+      if (outcome === 'attacker_win') this.penalizeLifeline(t);
+      if (outcome === 'defender_win') this.penalizeLifeline(p);
       results.push({
         attackerId: p.id,
         defenderId: t.id,
@@ -778,7 +770,7 @@ class Room {
       const idx = target.parts.findIndex((o) => o === target.id);
       if (idx === -1) continue;
       target.parts[idx] = attacker.id;
-      this.penaltyFlags.add(target.id);
+      this.penalizeLifeline(target);
       this.log_(`${attacker.name} استولى على قلعة من ${target.name}.`);
     }
     this.captures = this.pendingCaptures.slice();
@@ -847,6 +839,21 @@ class Room {
   }
 
   // ---------- helpers ----------
+  // Lose one lifeline at random, for the rest of the match. Once per round
+  // per player: losing a battle and a castle in the same round costs one.
+  penalizeLifeline(player) {
+    if (!player || player.eliminated) return;
+    if (this.penaltyFlags.has(player.id)) return;
+    this.penaltyFlags.add(player.id);
+    if (!player.helpers.length) {
+      this.log_(`${player.name} خسر — بس مبقاش معاه ولا مساعدة.`);
+      return;
+    }
+    const drop = player.helpers[rand(player.helpers.length)];
+    player.helpers = player.helpers.filter((h) => h !== drop);
+    this.log_(`${player.name} خسر — فقد مساعدة "${HELPERS[drop].name}" لباقي المباراة.`);
+  }
+
   useHelper(playerId, type) {
     const p = this.players.get(playerId);
     if (!p || !this.isAlive(p)) return { error: 'مش مشارك في اللعبة.' };
@@ -861,7 +868,7 @@ class Room {
     }
     if (this.phase !== PHASE.QUESTION) return { error: 'مش وقت استخدام المساعدات.' };
     if (this.answers.has(playerId)) return { error: 'جاوبت خلاص، المساعدة ملهاش لازمة.' };
-    if (p.usedHelperThisQuestion) return { error: 'مسموح بمساعدة واحدة في السؤال الواحد.' };
+    // Any number of lifelines on the same question, as long as they are left.
 
     if (type === 'shield') {
       p.shield = true;
