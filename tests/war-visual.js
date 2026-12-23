@@ -54,6 +54,8 @@ async function main() {
         await shot(p1, 'w1-war-clash');
         await sleep(2200);
         await shot(p1, 'w2-war-result');
+        const counts = await p1.evaluate(() => Array.from(document.querySelectorAll('.kingdom')).map((k) => k.querySelector('.k-name').textContent + ' | ' + k.querySelector('.k-count').textContent + ' | icons=' + k.querySelectorAll('.castle').length));
+        console.log('COUNTS ' + JSON.stringify(counts));
         break;
       }
       const o1 = await p1.$('.opt:not([disabled])');

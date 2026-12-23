@@ -214,7 +214,7 @@ body { position: relative; }
 .kingdom .k-head { display: flex; align-items: center; gap: 6px; font-size: .8rem; margin-bottom: 6px; }
 .kingdom .castles { flex: 0 0 auto; height: 44px; }
 .kingdom .k-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kingdom .k-count { margin-inline-start: auto; color: var(--muted); font-size: .72rem; }
+.kingdom .k-count { margin-inline-start: auto; color: #e2e8f0; font-size: .84rem; font-weight: 700; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; padding: 1px 7px; letter-spacing: .3px; }
 .castles { display: flex; gap: 4px; }
 .castle {
   flex: 1;
@@ -586,8 +586,21 @@ body { position: relative; }
 }
 
 .options.war-mode { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.options.war-mode .war { flex: 1; justify-content: center; gap: 16px; }
+.options.war-mode .war { flex: 1; justify-content: center; gap: 14px; }
+.options.war-mode .war-row {
+  flex: 0 0 auto;
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  row-gap: 10px;
+  padding: 14px 12px 12px;
+  background: linear-gradient(180deg, rgba(251, 191, 36, .06), rgba(255, 255, 255, .02));
+}
+.options.war-mode .war-arts { flex: 0 0 auto; }
+.options.war-mode .war-art { max-width: none; }
+.options.war-mode .war-art .art-frame { padding: 6px 6px 0; }
+.options.war-mode .war-art svg { width: 100%; height: auto; max-height: 190px; }
 .war-row { padding: 16px 12px 12px; }
-.war-army svg { width: 20px; height: 20px; }
-.war-name { font-size: .9rem; }
-.war-count { font-size: .74rem; }
+.war-army svg { width: 26px; height: 26px; }
+.war-army { gap: 4px; }
+.war-name { font-size: .95rem; }
+.war-count { font-size: .78rem; font-weight: 700; color: #cbd5e1; }
