@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1220" />
+<title>ضي المعرفة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b1220'/%3E%3Cpath d='M16 4l2 6v8h2v3h-2v5h-4v-5H12v-3h2V10z' fill='%23fbbf24'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- ============ الشاشة الرئيسية ============ -->
+<section id="screen-home" class="screen active">
+  <div class="home-wrap">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 160 160" aria-label="شعار ضي المعرفة">
+        <defs>
+          <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff7cc" stop-opacity="1" />
+            <stop offset="40%" stop-color="#fbbf24" stop-opacity=".9" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef3c7" />
+            <stop offset="50%" stop-color="#fbbf24" />
+            <stop offset="100%" stop-color="#b45309" />
+          </linearGradient>
+        </defs>
+        <!-- هالة النور -->
+        <circle cx="80" cy="80" r="74" fill="url(#halo)" opacity=".55" />
+        <g stroke="#fbbf24" stroke-width="1.6" opacity=".45" stroke-linecap="round">
+          <line x1="80" y1="4" x2="80" y2="18" /><line x1="80" y1="142" x2="80" y2="156" />
+          <line x1="4" y1="80" x2="18" y2="80" /><line x1="142" y1="80" x2="156" y2="80" />
+          <line x1="26" y1="26" x2="36" y2="36" /><line x1="124" y1="124" x2="134" y2="134" />
+          <line x1="134" y1="26" x2="124" y2="36" /><line x1="36" y1="124" x2="26" y2="134" />
+        </g>
+        <circle cx="80" cy="80" r="50" fill="none" stroke="url(#gold)" stroke-width="2" opacity=".7" />
+        <circle cx="80" cy="80" r="16" fill="url(#gold)" opacity=".35" />
+        <!-- قلم ريشة (١) -->
+        <g>
+          <path d="M80 82 C90 62 100 50 112 40 C110 58 100 74 86 86 Z" fill="url(#gold)" opacity=".95" />
+          <g stroke="#fde68a" stroke-width="1.1" opacity=".75">
+            <line x1="90" y1="62" x2="102" y2="58" /><line x1="86" y1="70" x2="98" y2="66" />
+            <line x1="83" y1="78" x2="95" y2="74" />
+          </g>
+          <line x1="46" y1="120" x2="112" y2="40" stroke="url(#gold)" stroke-width="3.4" stroke-linecap="round" />
+          <path d="M46 120 l-4 9 l9 -5 z" fill="url(#gold)" />
+        </g>
+        <!-- قلم ريشة (٢) -->
+        <g>
+          <path d="M80 82 C70 62 60 50 48 40 C50 58 60 74 74 86 Z" fill="url(#gold)" opacity=".95" />
+          <g stroke="#fde68a" stroke-width="1.1" opacity=".75">
+            <line x1="70" y1="62" x2="58" y2="58" /><line x1="74" y1="70" x2="62" y2="66" />
+            <line x1="77" y1="78" x2="65" y2="74" />
+          </g>
+          <line x1="114" y1="120" x2="48" y2="40" stroke="url(#gold)" stroke-width="3.4" stroke-linecap="round" />
+          <path d="M114 120 l4 9 l-9 -5 z" fill="url(#gold)" />
+        </g>
+        <circle cx="80" cy="82" r="3.4" fill="#fffbeb" />
+      </svg>
+      <h1>ضي المعرفة</h1>
+      <p class="tag">مملكتك… معرفتك… وسيفك من ريشة</p>
+    </div>
+
+    <div class="card" id="home-actions">
+      <button class="btn btn-gold" data-go="create">إنشاء غرفة</button>
+      <button class="btn btn-ghost" data-go="join">دخول غرفة</button>
+    </div>
+
+    <form class="card form hidden" id="form-create" autocomplete="off">
+      <h2>غرفة جديدة</h2>
+      <label>اسمك
+        <input id="c-name" maxlength="16" required placeholder="مثال: مصطفى" />
+      </label>
+      <label>اسم الغرفة
+        <input id="c-room" maxlength="24" required placeholder="مثال: تحدي الخميس" />
+      </label>
+      <label>كلمة سر الغرفة
+        <input id="c-pass" maxlength="24" required placeholder="كلمة السر" />
+      </label>
+      <label>عدد الجولات
+        <select id="c-rounds">
+          <option value="5">٥ جولات</option>
+          <option value="6">٦ جولات</option>
+          <option value="7">٧ جولات</option>
+          <option value="8">٨ جولات</option>
+          <option value="9">٩ جولات</option>
+          <option value="10" selected>١٠ جولات</option>
+        </select>
+      </label>
+      <div class="row">
+        <button class="btn btn-gold" type="submit">افتح الغرفة</button>
+        <button class="btn btn-ghost" type="button" data-go="home">رجوع</button>
+      </div>
+      <p class="err" id="c-err"></p>
+    </form>
+
+    <form class="card form hidden" id="form-join" autocomplete="off">
+      <h2>دخول غرفة</h2>
+      <label>اسمك
+        <input id="j-name" maxlength="16" required placeholder="اسمك" />
+      </label>
+      <label>كود الغرفة
+        <input id="j-code" maxlength="8" required placeholder="مثال: A1B2C" style="text-transform:uppercase" />
+      </label>
+      <label>كلمة السر
+        <input id="j-pass" maxlength="24" placeholder="كلمة السر" />
+      </label>
+      <div class="row">
+        <button class="btn btn-gold" type="submit">ادخل</button>
+        <button class="btn btn-ghost" type="button" data-go="home">رجوع</button>
+      </div>
+      <p class="err" id="j-err"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ غرفة الانتظار ============ -->
+<section id="screen-lobby" class="screen">
+  <header class="topbar">
+    <div class="brand-mini">
+      <span class="dot"></span>
+      <strong id="lobby-room-name">غرفة</strong>
+      <span class="code" id="lobby-code">—</span>
+    </div>
+    <button class="btn btn-tiny btn-ghost" id="btn-leave">خروج</button>
+  </header>
+
+  <div class="lobby-body">
+    <div class="card">
+      <h2>اللاعبين <span class="muted" id="lobby-count">0/4</span></h2>
+      <ul class="player-list" id="lobby-players"></ul>
+      <p class="hint">لازم لاعبين على الأقل، وكل اللاعبين يدوسوا «مستعد» عشان تبدأ اللعبة.</p>
+    </div>
+
+    <div class="card">
+      <h2>لينك المشاركة</h2>
+      <div class="share">
+        <input id="share-url" readonly />
+        <button class="btn btn-tiny btn-gold" id="btn-copy">نسخ</button>
+      </div>
+      <p class="hint">أي حد يفتح اللينك يدخل الغرفة على طول من غير ما يكتب كود أو باسورد.</p>
+      <div class="row" id="host-settings">
+        <label class="inline">عدد الجولات
+          <select id="lobby-rounds">
+            <option value="5">٥</option><option value="6">٦</option><option value="7">٧</option>
+            <option value="8">٨</option><option value="9">٩</option><option value="10">١٠</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn btn-ready" id="btn-ready">مستعد</button>
+  </div>
+</section>
+
+<!-- ============ شاشة اللعب ============ -->
+<section id="screen-game" class="screen">
+  <header class="hud">
+    <div class="hud-right">
+      <span class="round-chip">جولة <b id="hud-round">١</b> من <span id="hud-max">١٠</span></span>
+      <span class="q-chip" id="hud-qindex">سؤال ١/٣</span>
+    </div>
+    <div class="helpers" id="helpers"></div>
+  </header>
+
+  <div class="map-wrap">
+    <div class="kingdoms" id="kingdoms"></div>
+    <svg class="arrows" id="arrows"></svg>
+    <div class="map-overlay" id="map-overlay"></div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="panel-head">
+      <span class="cat" id="q-cat">—</span>
+      <span class="timer-text" id="timer-text">٢٠</span>
+    </div>
+    <div class="timerbar"><div class="timerbar-fill" id="timerbar"></div></div>
+    <p class="question" id="q-text">استنى بدء الجولة…</p>
+    <div class="options" id="options"></div>
+    <div class="panel-foot" id="panel-foot"></div>
+  </div>
+</section>
+
+<!-- ============ طبقة الحالة (عد تنازلي / استهداف / فيصلي / نهاية) ============ -->
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-card" id="overlay-card"></div>
+</div>
+
+<div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
