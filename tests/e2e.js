@@ -17,13 +17,26 @@ for (const q of BANK) bankIndex.set(q.q, q);
 function answerFor(question) {
   const hit = bankIndex.get(question.text);
   if (hit) return hit.a;
-  const m = question.text.match(/احسب:\s*(-?\d+)\s*([+\-×÷])\s*(-?\d+)/);
+  const m = question.text.match(/احسب:\s*(.+?)\s*=\s*؟/);
   if (m) {
-    const a = Number(m[1]);
-    const b = Number(m[3]);
-    const op = m[2];
-    const value = op === '+' ? a + b : op === '-' ? a - b : op === '×' ? a * b : a / b;
-    return question.options.findIndex((o) => Number(o) === value);
+    let expr = m[1].trim();
+    let value = null;
+    const frac = expr.match(/^\((\d+)\/(\d+)\)\s*من\s*(\d+)$/);
+    const pct = expr.match(/^(\d+)٪\s*من\s*(\d+)$/);
+    if (frac) value = (Number(frac[3]) / Number(frac[2])) * Number(frac[1]);
+    else if (pct) value = (Number(pct[1]) * Number(pct[2])) / 100;
+    else {
+      const js = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/٪/g, '%');
+      try {
+        value = Function('"use strict";return (' + js + ')')();
+      } catch (_) {
+        value = null;
+      }
+    }
+    if (value !== null) {
+      const idx = question.options.findIndex((o) => Number(o) === value);
+      if (idx >= 0) return idx;
+    }
   }
   return 0;
 }
@@ -91,7 +104,7 @@ async function main() {
 
     // الانضمام بكلمة السر
     b.socket.emit('room:join', { playerName: 'منة', roomCode: created.roomCode, password: '1234' });
-    await sleep(200);
+    await sleep(900);
     if (!b.state || b.state.players.length !== 2) throw new Error('player B did not join');
     ok('اللاعب الثاني دخل بكلمة السر');
 
@@ -108,7 +121,7 @@ async function main() {
     // الانضمام من لينك المشاركة (من غير باسورد)
     const joinToken = new URL(created.shareUrl).searchParams.get('k');
     c.socket.emit('room:join', { playerName: 'سارة', roomCode: created.roomCode, joinToken });
-    await sleep(250);
+    await sleep(900);
     if (!c.state || c.state.players.length !== 3) throw new Error('player C could not join by link');
     ok('لينك المشاركة بيدخل من غير باسورد');
 
@@ -119,6 +132,8 @@ async function main() {
 
     await a.waitFor((s) => s && s.phase === 'targeting');
     ok('مرحلة استهداف (٣ لاعبين)');
+    if (a.state.questionsPerRound !== 5) throw new Error('questionsPerRound is not 5: ' + a.state.questionsPerRound);
+    ok('٥ أسئلة في الجولة افتراضيًا');
 
     // الكل بيهجم على سارة (c)
     for (const cl of [a, b, c]) {
@@ -140,6 +155,7 @@ async function main() {
     if (!b.state.question || !b.state.question.swapped) throw new Error('swap did not replace the question');
     ok('مساعدة التبديل جابت سؤال تاني');
 
+    let sawWar = false;
     let sawTiebreak = false;
     let sawGameOver = false;
     let sawBattle = false;
@@ -147,6 +163,7 @@ async function main() {
     let sawSummary = false;
     let swapped = false;
     let disconnected = false;
+    let sawLeaveTest = false;
 
     // هنلعب لحد نهاية اللعبة أو 120 ثانية
     const deadline = Date.now() + 120000;
@@ -183,6 +200,13 @@ async function main() {
       } else if (s.phase === 'battle') {
         sawBattle = true;
         await sleep(150);
+      } else if (s.phase === 'round_battle') {
+        sawWar = true;
+        if (s.war && s.war.battles.length) {
+          const b = s.war.battles[0];
+          if (typeof b.attackerSoldiers !== 'number') throw new Error('war payload missing soldier counts');
+        }
+        await sleep(200);
       } else if (s.phase === 'round_summary') {
         sawSummary = true;
         await sleep(200);
@@ -201,6 +225,23 @@ async function main() {
         break;
       } else {
         await sleep(60);
+      }
+
+      // اختبار الخروج والرجوع مرة واحدة
+      if (!sawLeaveTest && s.phase === 'question' && s.round >= 1 && a.state.questionIndex >= 1) {
+        sawLeaveTest = true;
+        const before = a.state.players.find((p) => p.name === 'سارة').parts.slice();
+        c.socket.emit('room:leave');
+        await sleep(600);
+        const gone = a.state.players.find((p) => p.name === 'سارة');
+        if (!gone) throw new Error('the leaving player vanished from the room instead of keeping the seat');
+        if (gone.parts.join(',') !== before.join(',')) throw new Error('leaving lost the castles');
+        ok('الخروج في نص اللعب حفظ المملكة');
+        c.socket.emit('room:rejoin', c.session);
+        await sleep(800);
+        const back = a.state.players.find((p) => p.name === 'سارة');
+        if (!back || !back.connected) throw new Error('could not rejoin after leaving');
+        ok('الرجوع بعد الخروج شغال');
       }
 
       // اختبار الانقطاع مرة واحدة أثناء اللعب
@@ -224,6 +265,7 @@ async function main() {
       }
     }
 
+    if (sawWar) ok('حرب نهاية الجولة ظهرت بعدد جنود = الإجابات الصح');
     if (sawWrong) ok('اتسجلت إجابات غلط في المعركة');
     if (sawBattle) ok('مرحلة المعركة ظهرت');
     if (sawSummary) ok('ملخص الجولة ظهر');

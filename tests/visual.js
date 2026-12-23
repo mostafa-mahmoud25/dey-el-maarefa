@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Visual check: drives two real Chrome sessions and saves screenshots.
+ * Visual check v2: two real Chrome sessions at phone sizes.
  * Usage: node tests/visual.js [speed]
  */
 const { spawn } = require('child_process');
@@ -10,7 +10,7 @@ const fs = require('fs');
 const PORT = 3988;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SPEED = process.argv[2] || '6';
-const OUT = '/downloads/shots';
+const OUT = '/downloads/shots2';
 fs.mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -23,7 +23,7 @@ async function shot(page, name) {
 async function main() {
   const server = spawn(process.execPath, ['server.js'], {
     cwd: __dirname + '/..',
-    env: { ...process.env, PORT: String(PORT), GAME_SPEED: SPEED, BATTLE_MS: '2500' },
+    env: { ...process.env, PORT: String(PORT), GAME_SPEED: SPEED, BATTLE_MS: '1800', ROUND_BATTLE_MS: '4000' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stdout.on('data', (d) => process.stdout.write('[srv] ' + d));
@@ -33,20 +33,16 @@ async function main() {
     executablePath: '/usr/bin/google-chrome',
     args: ['--no-sandbox', '--disable-dev-shm-usage'],
   });
+  const errors = [];
 
   try {
     const ctx1 = await browser.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, locale: 'ar-EG' });
     const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar-EG' });
     const p1 = await ctx1.newPage();
     const p2 = await ctx2.newPage();
-    p1.on('pageerror', (e) => console.log('[p1 js error]', e.message));
-    p2.on('pageerror', (e) => console.log('[p2 js error]', e.message));
-    p1.on('console', (m) => { if (m.type() === 'error') console.log('[p1 console]', m.text()); });
+    for (const p of [p1, p2]) p.on('pageerror', (e) => errors.push(e.message));
 
     await p1.goto(BASE, { waitUntil: 'networkidle' });
-    await sleep(400);
-    await shot(p1, '01-home');
-
     await p1.click('[data-go="create"]');
     await p1.fill('#c-name', 'مصطفى');
     await p1.fill('#c-room', 'تحدي الخميس');
@@ -54,83 +50,68 @@ async function main() {
     await p1.click('#form-create button[type="submit"]');
     await p1.waitForSelector('#screen-lobby.active', { timeout: 10000 });
     await sleep(300);
-    await shot(p1, '02-lobby-host');
 
     const shareUrl = await p1.inputValue('#share-url');
-    console.log('  share link:', shareUrl);
-
     await p2.goto(shareUrl, { waitUntil: 'networkidle' });
-    await sleep(300);
-    await shot(p2, '03-join-via-link');
     await p2.fill('#j-name', 'منة');
     await p2.click('#form-join button[type="submit"]');
     await p2.waitForSelector('#screen-lobby.active', { timeout: 10000 });
-    await sleep(300);
-    await shot(p1, '04-lobby-two');
+    await sleep(400);
+    await shot(p1, '01-lobby-settings');
 
     await p1.click('#btn-ready');
     await sleep(150);
     await p2.click('#btn-ready');
 
-    await p1.waitForSelector('#screen-game.active', { timeout: 10000 });
-    await sleep(300);
-    await shot(p1, '05-countdown');
-
-    await p1.waitForSelector('.opt', { timeout: 15000 });
-    await sleep(500);
-    await shot(p1, '06-question');
-    await shot(p2, '07-question-mobile');
-
-    // نجرب مساعدة ٥٠/٥٠ على الشاشة
-    await p1.click('.helper.available >> nth=0');
-    await sleep(300);
-    await shot(p1, '08-helper-5050');
-
-    await p1.click('.opt >> nth=0');
-    await p2.click('.opt >> nth=2');
+    await p1.waitForSelector('.opt', { timeout: 20000 });
     await sleep(400);
-    await shot(p1, '09-answered');
+    await shot(p1, '02-question-30s');
 
-    // استنى المعركة (بنستنى الظهور ونصور فورًا)
-    let sawBattle = false;
-    for (let i = 0; i < 300; i++) {
-      const el = await p1.$('.battle');
-      if (el) {
-        sawBattle = true;
-        await shot(p1, '10-battle');
+    await p1.click('#btn-exit-game');
+    await sleep(300);
+    await shot(p1, '03-exit-confirm');
+    await p1.click('#confirm-no');
+    await sleep(200);
+
+    let sawWar = false;
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline && !sawWar) {
+      if (await p1.$('.war')) {
+        sawWar = true;
+        await sleep(600);
+        await shot(p1, '04-round-war');
+        await sleep(900);
+        await shot(p1, '05-round-war-result');
         break;
       }
-      await sleep(60);
+      const opt = await p1.$('.opt:not([disabled])');
+      if (opt) await opt.click().catch(() => {});
+      const opt2 = await p2.$('.opt:not([disabled])');
+      if (opt2) await opt2.click().catch(() => {});
+      await sleep(250);
     }
-    if (!sawBattle) console.log('  ! مفيش معركة اتلقطت');
+    if (!sawWar) console.log('  ! مفيش حرب نهاية جولة اتلقطت');
 
-    // نهاية الجولة
+    await sleep(1200);
+    await shot(p1, '06-after-war');
+
     for (let i = 0; i < 200; i++) {
       const el = await p1.$('#overlay:not(.hidden) .summary-list');
       if (el) {
-        await shot(p1, '11-round-summary');
+        await shot(p1, '07-round-summary');
         break;
       }
-      await sleep(80);
+      await sleep(100);
     }
 
-    if (process.env.SHORT) {
-      await sleep(800);
-      await shot(p1, '12-last-state');
-      return;
-    }
-    // نلعب لحد نهاية اللعبة
     let over = false;
-    for (let i = 0; i < 400 && !over; i++) {
-      const overlay = await p1.$('#overlay:not(.hidden) #btn-rematch');
-      if (overlay) {
+    for (let i = 0; i < 500 && !over; i++) {
+      if (await p1.$('#btn-rematch')) {
         over = true;
         break;
       }
       const opt = await p1.$('.opt:not([disabled])');
-      if (opt) {
-        await opt.click().catch(() => {});
-      }
+      if (opt) await opt.click().catch(() => {});
       const target = await p1.$('.target-btn');
       if (target) await target.click().catch(() => {});
       const tb = await p1.$('#tb-input');
@@ -138,14 +119,11 @@ async function main() {
         await p1.fill('#tb-input', '12').catch(() => {});
         await p1.click('#tb-send').catch(() => {});
       }
-      await sleep(400);
+      await sleep(300);
     }
     await sleep(600);
-    await shot(p1, '12-game-over');
-    await shot(p2, '13-game-over-mobile');
+    await shot(p1, '08-game-over');
 
-    const errors = [];
-    p1.on('pageerror', (e) => errors.push(e.message));
     console.log(errors.length ? 'JS errors: ' + errors.join(' | ') : '  ✓ مفيش JavaScript errors');
   } finally {
     await browser.close();

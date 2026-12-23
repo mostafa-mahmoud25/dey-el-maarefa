@@ -136,15 +136,70 @@ $('#btn-copy').addEventListener('click', async () => {
   }
 });
 
-$('#btn-leave').addEventListener('click', () => {
+function openConfirm(kind) {
+  const dlg = $('#confirm');
+  const inGame = state && state.phase && state.phase !== 'lobby' && state.phase !== 'game_over';
+  const isHost = !!(state && state.you && state.you.isHost);
+  $('#confirm-title').textContent = kind === 'end' ? 'إنهاء المباراة' : inGame ? 'تأكيد الخروج' : 'الخروج من الغرفة';
+  $('#confirm-text').textContent = kind === 'end'
+    ? 'المباراة هتتقفل للجميع من غير فايز. متأكد؟'
+    : inGame
+      ? 'لو خرجت، مملكتك بتفضل محفوظة دقيقتين وترجع بنفس اللينك، واللعبة بتكمل مع الباقي.'
+      : 'هتخرج من الغرفة، وتقدر تدخل تاني بالكود أو اللينك.';
+  $('#confirm-yes').textContent = kind === 'end' ? 'إنهاء المباراة' : inGame ? 'خروج من المباراة' : 'خروج';
+  $('#confirm-end').classList.toggle('hidden', !(inGame && isHost));
+  dlg.classList.remove('hidden');
+  dlg.dataset.kind = kind || 'leave';
+}
+
+function closeConfirm() {
+  $('#confirm').classList.add('hidden');
+}
+
+function doLeave() {
+  const wasPlaying = !!(state && state.phase && state.phase !== 'lobby' && state.phase !== 'game_over');
   socket.emit('room:leave');
-  saveSession(null);
   state = null;
+  closeConfirm();
   showScreen('screen-home');
+  ['form-create', 'form-join'].forEach((id) => $('#' + id).classList.add('hidden'));
+  $('#home-actions').classList.remove('hidden');
+  if (wasPlaying && session) {
+    $('#btn-rejoin').classList.remove('hidden');
+    toast('خرجت — مملكتك محفوظة دقيقتين، تقدر ترجع');
+  } else {
+    saveSession(null);
+    $('#btn-rejoin').classList.add('hidden');
+  }
+}
+
+$('#btn-rejoin').addEventListener('click', () => {
+  if (!session) return;
+  socket.emit('room:rejoin', session);
+});
+
+$('#btn-leave').addEventListener('click', () => openConfirm('leave'));
+$('#btn-exit-game').addEventListener('click', () => openConfirm('leave'));
+$('#confirm-no').addEventListener('click', closeConfirm);
+$('#confirm-yes').addEventListener('click', () => {
+  if ($('#confirm').dataset.kind === 'end') {
+    socket.emit('match:end');
+    closeConfirm();
+    return;
+  }
+  doLeave();
+});
+$('#confirm-end').addEventListener('click', () => {
+  socket.emit('match:end');
+  closeConfirm();
 });
 
 $('#lobby-rounds').addEventListener('change', (e) => {
   socket.emit('room:maxRounds', { rounds: Number(e.target.value) });
+});
+
+$('#lobby-questions').addEventListener('change', (e) => {
+  socket.emit('room:questionsPerRound', { count: Number(e.target.value) });
 });
 
 /* ================= الاتصال ================= */
@@ -157,11 +212,16 @@ socket.on('connect', () => {
 socket.on('room:joined', (data) => {
   saveSession({ roomCode: data.roomCode, playerId: data.playerId, token: data.token });
   if (data.shareUrl) $('#share-url').value = data.shareUrl;
+  $('#btn-rejoin').classList.add('hidden');
   history.replaceState(null, '', '/');
 });
 
 socket.on('app:error', (e) => {
   toast(e.message || 'حصل خطأ');
+  if (session && $('#btn-rejoin') && !$('#btn-rejoin').classList.contains('hidden')) {
+    saveSession(null);
+    $('#btn-rejoin').classList.add('hidden');
+  }
   const active = document.querySelector('.screen.active');
   if (active && active.id === 'screen-home') {
     if (!$('#form-create').classList.contains('hidden')) $('#c-err').textContent = e.message;
@@ -176,6 +236,10 @@ socket.on('state', (s) => {
 });
 
 /* ================= لينك المشاركة ================= */
+(function showRejoinIfSession() {
+  if (session && session.token) $('#btn-rejoin').classList.remove('hidden');
+})();
+
 (function readShareLink() {
   const m = location.pathname.match(/^\/r\/([A-Za-z0-9]+)/);
   if (!m) return;
@@ -235,6 +299,7 @@ function renderLobby() {
   btn.classList.toggle('btn-ghost', !!(you && you.ready));
   $('#host-settings').style.display = you && you.isHost ? '' : 'none';
   $('#lobby-rounds').value = String(state.maxRounds);
+  $('#lobby-questions').value = String(state.questionsPerRound || 5);
   if (!$('#share-url').value) $('#share-url').value = `${location.origin}/r/${state.code}`;
 }
 
@@ -345,10 +410,23 @@ function renderPanel() {
   const you = state.you;
   const q = state.question;
 
+  // مشهد حرب نهاية الجولة
+  if (state.phase === 'round_battle' && state.war) {
+    $('#q-cat').textContent = 'حرب الجولة';
+    $('#q-text').textContent = 'الجيوش بتتقدم…';
+    $('#options').className = 'options war-mode';
+    $('#options').innerHTML = renderWar();
+    $('#panel-foot').innerHTML = '';
+    $('#timerbar').style.width = pctRemaining() + '%';
+    $('#timer-text').textContent = ar(Math.max(0, Math.ceil(remainingSec())));
+    return;
+  }
+
   // في المعركة بنعرض مشهد القتال
   if (state.phase === 'battle' && state.battle) {
     $('#q-cat').textContent = 'المعركة';
     $('#q-text').textContent = 'الجيوش بتتقابل…';
+    $('#options').className = 'options';
     $('#options').innerHTML = renderBattle();
     $('#panel-foot').innerHTML = '';
     $('#timerbar').style.width = pctRemaining() + '%';
@@ -373,6 +451,7 @@ function renderPanel() {
   const correctIndex = revealed ? (myCorrect ? myCorrect.correctIndex : q.correctIndex) : null;
 
   const opts = $('#options');
+  opts.className = 'options';
   opts.innerHTML = '';
   q.options.forEach((text, i) => {
     const btn = document.createElement('button');
@@ -458,6 +537,63 @@ function renderBattle() {
   return `<div class="battle">${html}</div>`;
 }
 
+function soldierIcons(n) {
+  const shown = Math.min(n, 6);
+  let html = '';
+  for (let i = 0; i < shown; i++) html += `<span class="soldier">${ICONS.swords}</span>`;
+  if (n > shown) html += `<span class="soldier-more">+${ar(n - shown)}</span>`;
+  if (n === 0) html += '<span class="soldier-none">مفيش جنود</span>';
+  return html;
+}
+
+function renderWar() {
+  const war = state.war;
+  const byId = {};
+  (state.players || []).forEach((p) => (byId[p.id] = p));
+
+  // صف واحد لكل اتنين بيتحاربوا، مهما كان اتجاه الهجوم
+  const pairs = new Map();
+  (war.battles || []).forEach((b) => {
+    const key = [b.attackerId, b.defenderId].sort().join('|');
+    if (!pairs.has(key)) pairs.set(key, { ids: [b.attackerId, b.defenderId].sort(), soldiers: {}, shield: false });
+    const g = pairs.get(key);
+    g.soldiers[b.attackerId] = b.attackerSoldiers;
+    g.soldiers[b.defenderId] = b.defenderSoldiers;
+    g.shield = g.shield || !!b.shield;
+  });
+
+  const rows = Array.from(pairs.values())
+    .map((g) => {
+      const [x, y] = g.ids;
+      const px = byId[x] || { name: '؟', color: 'blue' };
+      const py = byId[y] || { name: '؟', color: 'red' };
+      const sx = g.soldiers[x] || 0;
+      const sy = g.soldiers[y] || 0;
+      const outcome = sx > sy ? 'x' : sy > sx ? 'y' : 'draw';
+      const result = outcome === 'x'
+        ? `جيش ${escapeHtml(px.name)} كسب الجولة`
+        : outcome === 'y'
+          ? `جيش ${escapeHtml(py.name)} كسب الجولة`
+          : 'الجيشين متعادلين — مفيش استيلاء';
+      return `<div class="war-row" data-outcome="${outcome}">
+        <div class="war-side attacker">
+          <div class="war-name" style="color:${COLORS[px.color]}">${escapeHtml(px.name)}</div>
+          <div class="war-army">${soldierIcons(sx)}</div>
+          <div class="war-count">${ar(sx)} صح</div>
+        </div>
+        <div class="war-mid">ضد</div>
+        <div class="war-side defender">
+          <div class="war-name" style="color:${COLORS[py.color]}">${escapeHtml(py.name)}${g.shield ? ' · درع' : ''}</div>
+          <div class="war-army">${soldierIcons(sy)}</div>
+          <div class="war-count">${ar(sy)} صح</div>
+        </div>
+        <div class="war-result">${result}</div>
+      </div>`;
+    })
+    .join('');
+  return `<div class="war">${rows || '<p class="war-empty">مفيش هجمات في الجولة دي.</p>'}</div>`;
+}
+
 /* ================= الطبقة العلوية ================= */
 function hideOverlay() {
   $('#overlay').classList.add('hidden');
@@ -468,7 +604,7 @@ function hideOverlay() {
 function renderOverlay() {
   const phase = state.phase;
   const key = `${phase}:${state.round}:${state.questionIndex}:${state.tiebreak ? state.tiebreak.question.q : ''}:${state.winnerId || ''}`;
-  if (phase === 'question' || phase === 'reveal' || phase === 'battle') {
+  if (phase === 'question' || phase === 'reveal' || phase === 'battle' || phase === 'round_battle') {
     hideOverlay();
     return;
   }
@@ -619,6 +755,8 @@ function renderOverlay() {
       conquest: 'استولى على المملكة كلها',
       rounds: 'أكتر قلع بعد آخر جولة',
       tiebreak: 'كسب الفيصلي النهائي',
+      ended: 'الهوست أنهى المباراة',
+      abandoned: 'اللاعبين خرجوا من المباراة',
     }[state.endReason] || '';
     $('#overlay-card').innerHTML = `
       <div class="winner-crown">${ICONS.crown}</div>

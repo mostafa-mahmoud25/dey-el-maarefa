@@ -70,6 +70,7 @@
     <div class="card" id="home-actions">
       <button class="btn btn-gold" data-go="create">إنشاء غرفة</button>
       <button class="btn btn-ghost" data-go="join">دخول غرفة</button>
+      <button class="btn btn-ghost hidden" id="btn-rejoin">رجوع للمباراة</button>
     </div>
 
     <form class="card form hidden" id="form-create" autocomplete="off">
@@ -152,6 +153,12 @@
             <option value="8">٨</option><option value="9">٩</option><option value="10">١٠</option>
           </select>
         </label>
+        <label class="inline">أسئلة الجولة
+          <select id="lobby-questions">
+            <option value="3">٣</option><option value="4">٤</option>
+            <option value="5" selected>٥</option><option value="6">٦</option>
+          </select>
+        </label>
       </div>
     </div>
 
@@ -167,6 +174,7 @@
       <span class="q-chip" id="hud-qindex">سؤال ١/٣</span>
     </div>
     <div class="helpers" id="helpers"></div>
+    <button class="btn btn-tiny btn-exit" id="btn-exit-game" title="خروج من المباراة">خروج</button>
   </header>
 
   <div class="map-wrap">
@@ -190,6 +198,16 @@
 <!-- ============ طبقة الحالة (عد تنازلي / استهداف / فيصلي / نهاية) ============ -->
 <div class="overlay hidden" id="overlay">
   <div class="overlay-card" id="overlay-card"></div>
+</div>
+
+<div class="modal hidden" id="confirm">
+  <div class="modal-card">
+    <h2 id="confirm-title">تأكيد الخروج</h2>
+    <p id="confirm-text">لو خرجت، مملكتك بتفضل محفوظة دقيقتين وترجع بنفس اللينك. اللعبة بتكمل مع الباقي.</p>
+    <button class="btn btn-danger" id="confirm-yes">خروج من المباراة</button>
+    <button class="btn btn-ghost hidden" id="confirm-end">إنهاء المباراة للجميع</button>
+    <button class="btn btn-ghost" id="confirm-no">رجوع للعبة</button>
+  </div>
 </div>
 
 <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>

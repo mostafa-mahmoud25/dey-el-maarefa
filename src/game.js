@@ -18,6 +18,7 @@ const PHASE = {
   QUESTION: 'question',
   REVEAL: 'reveal',
   BATTLE: 'battle',
+  ROUND_BATTLE: 'round_battle',
   ROUND_SUMMARY: 'round_summary',
   TIEBREAK: 'tiebreak',
   GAME_OVER: 'game_over',
@@ -26,9 +27,10 @@ const PHASE = {
 const TIMING = {
   countdown: 5000,
   targeting: 10000,
-  question: 20000,
+  question: 30000,
   reveal: 2600,
   battle: 3200,
+  roundBattle: 7000,
   roundSummary: 8000,
   tiebreak: 25000,
   tiebreakResult: 5000,
@@ -41,6 +43,7 @@ if (process.env.GAME_SPEED) {
 }
 
 if (process.env.BATTLE_MS) TIMING.battle = Number(process.env.BATTLE_MS);
+if (process.env.ROUND_BATTLE_MS) TIMING.roundBattle = Number(process.env.ROUND_BATTLE_MS);
 
 const HELPER_KEYS = ['fifty', 'time', 'shield', 'swap'];
 
@@ -55,7 +58,10 @@ const COLORS = ['blue', 'red', 'green', 'gold'];
 const PARTS_PER_KINGDOM = 5;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
-const QUESTIONS_PER_ROUND = 3;
+const QUESTIONS_PER_ROUND = 5;      // default; the host can change it in the lobby
+const MIN_QUESTIONS_PER_ROUND = 3;
+const MAX_QUESTIONS_PER_ROUND = 6;
+const LEAVE_WINDOW_MS = 120000;     // a player who leaves keeps their kingdom this long
 
 function rand(n) {
   return Math.floor(Math.random() * n);
@@ -83,6 +89,8 @@ class Room {
     this.phaseStartedAt = 0;
     this.round = 0;
     this.questionIndex = 0;
+    this.questionsPerRound = QUESTIONS_PER_ROUND;
+    this.war = null;
 
     this.pool = []; // AI-generated questions waiting to be used
     this.usedIds = new Set();
@@ -134,6 +142,7 @@ class Room {
   }
 
   isAlive(player) {
+    if (!player || player.released) return false;
     return player.parts.filter((o) => o === player.id).length > 0;
   }
 
@@ -294,6 +303,55 @@ class Room {
     this.touch();
   }
 
+  leaveMatch(playerId) {
+    const p = this.players.get(playerId);
+    if (!p) return;
+    if (this.phase === PHASE.LOBBY || this.phase === PHASE.GAME_OVER) {
+      this.players.delete(playerId);
+      this.order = this.order.filter((x) => x !== playerId);
+      this.log_(`${p.name} خرج من الغرفة.`);
+      this.touch();
+      return;
+    }
+    p.left = true;
+    p.connected = false;
+    p.socketId = null;
+    p.leftAt = Date.now();
+    this.log_(`${p.name} خرج من المباراة — مملكته محفوظة دقيقتين لو رجع.`);
+    const remaining = this.connectedPlayers().filter((x) => !x.left);
+    if (!remaining.length) {
+      this.gameOver(null, 'abandoned');
+      return;
+    }
+    this.maybeFinishEarly();
+    const releaseTimer = setTimeout(() => this.releasePlayer(playerId), LEAVE_WINDOW_MS);
+    if (releaseTimer.unref) releaseTimer.unref();
+    this.touch();
+  }
+
+  releasePlayer(playerId) {
+    const p = this.players.get(playerId);
+    if (!p || !p.left || p.released) return;
+    p.released = true;
+    this.log_(`مملكة ${p.name} اتسابت بعد ما خرج.`);
+    const alive = this.alivePlayers();
+    if (this.phase !== PHASE.LOBBY && this.phase !== PHASE.GAME_OVER && alive.length <= 1) {
+      this.gameOver(alive[0]?.id || null, 'abandoned');
+      return;
+    }
+    this.maybeFinishEarly();
+    this.touch();
+  }
+
+  endMatch(playerId) {
+    if (playerId !== this.getHostId()) return { error: 'إنهاء المباراة للهوست بس.' };
+    if (this.phase === PHASE.LOBBY) return { error: 'مفيش مباراة شغالة.' };
+    if (this.phase === PHASE.GAME_OVER) return { ok: true };
+    this.log_('الهوست أنهى المباراة.');
+    this.gameOver(null, 'ended');
+    return { ok: true };
+  }
+
   removePlayer(playerId) {
     const p = this.players.get(playerId);
     if (!p) return;
@@ -319,6 +377,15 @@ class Room {
     if (active.length >= MIN_PLAYERS && active.every((x) => x.ready)) {
       this.startGame();
     }
+  }
+
+  setQuestionsPerRound(playerId, count) {
+    if (playerId !== this.getHostId()) return;
+    if (this.phase !== PHASE.LOBBY) return;
+    const n = Number(count);
+    if (!Number.isFinite(n)) return;
+    this.questionsPerRound = Math.min(MAX_QUESTIONS_PER_ROUND, Math.max(MIN_QUESTIONS_PER_ROUND, Math.round(n)));
+    this.touch();
   }
 
   setMaxRounds(playerId, rounds) {
@@ -359,6 +426,7 @@ class Room {
     this.targets.clear();
     this.reveal = null;
     this.battle = null;
+    this.war = null;
     this.captures = [];
     this.tiebreak = null;
     this.tieQueue = [];
@@ -382,7 +450,7 @@ class Room {
       }
     }
     this.penaltyFlags.clear();
-    this.roundQuestions = this.takeQuestions(QUESTIONS_PER_ROUND);
+    this.roundQuestions = this.takeQuestions(this.questionsPerRound);
     this.log_(`بدأت الجولة ${this.round} من ${this.maxRounds}.`);
 
     if (alive.length > 2) {
@@ -454,7 +522,7 @@ class Room {
     const revealed = [PHASE.REVEAL, PHASE.BATTLE, PHASE.ROUND_SUMMARY, PHASE.GAME_OVER].includes(this.phase);
     return {
       index: this.questionIndex + 1,
-      total: QUESTIONS_PER_ROUND,
+      total: this.questionsPerRound,
       cat: q.cat,
       catName: CATEGORIES[q.cat] || '',
       text: q.q,
@@ -549,11 +617,34 @@ class Room {
 
   afterBattle() {
     this.questionIndex += 1;
-    if (this.questionIndex < QUESTIONS_PER_ROUND) this.beginQuestion();
+    if (this.questionIndex < this.roundQuestions.length) this.beginQuestion();
     else this.finishRound();
   }
 
   finishRound() {
+    // War scene: every army is as big as the questions its player answered right.
+    const alive = this.alivePlayers();
+    const war = [];
+    for (const p of alive) {
+      const targetId = this.targets.get(p.id);
+      const t = this.players.get(targetId);
+      if (!t || !this.isAlive(t)) continue;
+      const mine = this.correctThisRound.get(p.id) || 0;
+      const theirs = this.correctThisRound.get(t.id) || 0;
+      war.push({
+        attackerId: p.id,
+        defenderId: t.id,
+        attackerSoldiers: mine,
+        defenderSoldiers: theirs,
+        outcome: mine > theirs ? 'attacker' : mine < theirs ? 'defender' : 'draw',
+        shield: !!t.shield,
+      });
+    }
+    this.war = { battles: war, perRound: this.questionsPerRound };
+    this.setPhase(PHASE.ROUND_BATTLE, TIMING.roundBattle, this.resolveRound);
+  }
+
+  resolveRound() {
     const alive = this.alivePlayers();
     const captures = [];
     const tieQueue = [];
@@ -741,6 +832,7 @@ class Room {
     this.question = null;
     this.reveal = null;
     this.battle = null;
+    this.war = null;
     this.captures = [];
     this.tiebreak = null;
     this.tieQueue = [];
@@ -861,7 +953,9 @@ class Room {
       maxRounds: this.maxRounds,
       minPlayers: MIN_PLAYERS,
       maxPlayers: MAX_PLAYERS,
-      questionsPerRound: QUESTIONS_PER_ROUND,
+      questionsPerRound: this.questionsPerRound,
+      minQuestions: MIN_QUESTIONS_PER_ROUND,
+      maxQuestions: MAX_QUESTIONS_PER_ROUND,
       questionIndex: this.questionIndex,
       players,
       hostId: this.getHostId(),
@@ -870,6 +964,7 @@ class Room {
       answeredCount: this.answers.size,
       reveal: revealForViewer,
       battle: this.battle,
+      war: this.war,
       captures: this.captures,
       tiebreak: tb,
       winnerId: this.winnerId,
@@ -963,6 +1058,9 @@ module.exports = {
   HELPERS,
   HELPER_KEYS,
   COLORS,
+  MIN_QUESTIONS_PER_ROUND,
+  MAX_QUESTIONS_PER_ROUND,
+  LEAVE_WINDOW_MS,
   PARTS_PER_KINGDOM,
   MIN_PLAYERS,
   MAX_PLAYERS,

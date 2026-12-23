@@ -55,6 +55,12 @@ function playQuestion(room, correctByPlayer) {
   return { battle, reveal };
 }
 
+function resolveWar(room) {
+  room.clearTimer();
+  room.resolveRound();
+  room.clearTimer();
+}
+
 // ---------------------------------------------------------------- tests
 console.log('1) إنشاء غرفة ودخول اللاعبين');
 {
@@ -98,7 +104,11 @@ console.log('4) الجولة ٣ أسئلة والاستيلاء بعدها');
 {
   const { room, players } = newRoom(2);
   startRound(room);
-  for (let i = 0; i < 3; i++) playQuestion(room, { [players[0].id]: true, [players[1].id]: false });
+  for (let i = 0; i < room.questionsPerRound; i++) playQuestion(room, { [players[0].id]: true, [players[1].id]: false });
+  assert.strictEqual(room.phase, 'round_battle');
+  assert.strictEqual(room.war.battles[0].attackerSoldiers, room.questionsPerRound);
+  assert.strictEqual(room.war.battles[0].defenderSoldiers, 0);
+  resolveWar(room);
   assert.strictEqual(room.phase, 'round_summary');
   const target = players[1];
   const captured = target.parts.filter((o) => o === players[0].id).length;
@@ -147,6 +157,8 @@ console.log('7) أكتر من مهاجم على نفس المملكة → سؤا
   room.correctThisRound.set(b.id, 2);
   room.correctThisRound.set(c.id, 0);
   room.finishRound();
+  assert.strictEqual(room.phase, 'round_battle');
+  resolveWar(room);
   assert.strictEqual(room.phase, 'tiebreak');
   assert.strictEqual(room.tiebreak.candidates.length, 2);
   assert.strictEqual(room.tiebreak.available, 1);
@@ -171,7 +183,8 @@ console.log('8) درع القلعة بيمنع الاستيلاء');
   const res = room.useHelper(b.id, 'shield');
   assert.ok(res.ok, 'المفروض الدرع يتفعّل في مرحلة الاستهداف');
   assert.strictEqual(b.shield, true);
-  for (let i = 0; i < 3; i++) playQuestion(room, { [a.id]: true, [b.id]: false });
+  for (let i = 0; i < room.questionsPerRound; i++) playQuestion(room, { [a.id]: true, [b.id]: false });
+  resolveWar(room);
   assert.strictEqual(room.ownPartsLeft(b), 5, 'الدرع صد الاستيلاء');
   assert.strictEqual(room.phase, 'round_summary');
   ok('الدرع حمى القلعة');
@@ -214,7 +227,8 @@ console.log('10) عقوبة الخسران: مساعدة عشوائية بتتش
 {
   const { room, players } = newRoom(2);
   startRound(room);
-  for (let i = 0; i < 3; i++) playQuestion(room, { [players[0].id]: true, [players[1].id]: false });
+  for (let i = 0; i < room.questionsPerRound; i++) playQuestion(room, { [players[0].id]: true, [players[1].id]: false });
+  resolveWar(room);
   assert.strictEqual(room.phase, 'round_summary');
   assert.ok(room.penaltyFlags.has(players[1].id), 'اللي خسر لازم يتعلم');
   room.clearTimer();
@@ -236,6 +250,7 @@ console.log('11) الفوز بالاستيلاء الكامل على الممل�
   room.correctThisRound.set(a.id, 3);
   room.correctThisRound.set(b.id, 0);
   room.finishRound();
+  resolveWar(room);
   assert.strictEqual(room.phase, 'game_over');
   assert.strictEqual(room.winnerId, a.id);
   assert.strictEqual(room.endReason, 'conquest');
@@ -253,6 +268,7 @@ console.log('12) حد الجولات + التعادل في القلاع → في
   room.correctThisRound.set(b.id, 0);
   b.parts = [b.id, b.id, b.id, b.id, a.id]; // a عنده ٦ و b عنده ٤
   room.finishRound();
+  resolveWar(room);
   assert.strictEqual(room.phase, 'game_over');
   assert.strictEqual(room.winnerId, a.id, 'الأكتر قلاع بيكسب بعد آخر جولة');
 
@@ -266,6 +282,7 @@ console.log('12) حد الجولات + التعادل في القلاع → في
   p2[0].parts = [p2[0].id, p2[0].id, p2[0].id, p2[0].id, p2[1].id];
   p2[1].parts = [p2[1].id, p2[1].id, p2[1].id, p2[1].id, p2[0].id];
   room2.finishRound();
+  resolveWar(room2);
   assert.strictEqual(room2.phase, 'tiebreak');
   assert.strictEqual(room2.tiebreak.kind, 'winner');
   ok('التعادل في نهاية الجولات بيتحسم بفيصلي');
@@ -310,6 +327,65 @@ console.log('15) الهوست بيهاجر لو خرج');
   room.markDisconnected(players[0].id);
   assert.strictEqual(room.getHostId(), players[1].id);
   ok('هجرة الهوست');
+}
+
+console.log('16) عدد أسئلة الجولة: ٥ افتراضيًا والهوست يغيّره');
+{
+  const { room, players } = newRoom(2);
+  assert.strictEqual(room.questionsPerRound, 5);
+  room.setQuestionsPerRound(players[1].id, 3);
+  assert.strictEqual(room.questionsPerRound, 5);
+  room.setQuestionsPerRound(players[0].id, 6);
+  assert.strictEqual(room.questionsPerRound, 6);
+  room.setQuestionsPerRound(players[0].id, 99);
+  assert.strictEqual(room.questionsPerRound, 6, 'الحد الأقصى ٦');
+  room.clearTimer();
+  room.beginRound();
+  room.clearTimer();
+  assert.strictEqual(room.roundQuestions.length, 6);
+  ok('عدد الأسئلة إعداد غرفة والهوست بس اللي يغيّره');
+}
+
+console.log('17) الخروج في نص اللعب بيحفظ المملكة');
+{
+  const { room, players } = newRoom(3);
+  startRound(room);
+  const c = players[2];
+  const before = c.parts.slice();
+  room.leaveMatch(c.id);
+  assert.deepStrictEqual(c.parts, before, 'القلاع لسه موجودة');
+  assert.strictEqual(c.left, true);
+  assert.ok(!room.connectedPlayers().includes(c));
+  room.releasePlayer(c.id);
+  assert.strictEqual(c.released, true);
+  assert.ok(!room.alivePlayers().includes(c), 'بعد نافذة الرجوع بيخرج من اللعبة');
+  ok('الخروج بيحفظ المملكة وبعدها بيخرج من اللعبة');
+}
+
+console.log('18) الهوست بس اللي ينهي المباراة');
+{
+  const { room, players } = newRoom(2);
+  startRound(room);
+  const res = room.endMatch(players[1].id);
+  assert.ok(res.error, 'غير الهوست ممنوع');
+  assert.notStrictEqual(room.phase, 'game_over');
+  const okRes = room.endMatch(players[0].id);
+  assert.ok(okRes.ok);
+  assert.strictEqual(room.phase, 'game_over');
+  assert.strictEqual(room.endReason, 'ended');
+  ok('إنهاء المباراة للهوست بس');
+}
+
+console.log('19) لو الكل خرج المباراة بتخلص');
+{
+  const { room, players } = newRoom(2);
+  startRound(room);
+  room.leaveMatch(players[0].id);
+  assert.notStrictEqual(room.phase, 'game_over');
+  room.leaveMatch(players[1].id);
+  assert.strictEqual(room.phase, 'game_over');
+  assert.strictEqual(room.endReason, 'abandoned');
+  ok('مفيش شاشة بتقفل على اللاعب');
 }
 
 console.log(`\nكل الاختبارات نجحت: ${passed}`);

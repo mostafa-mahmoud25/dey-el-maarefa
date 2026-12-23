@@ -1,6 +1,8 @@
 'use strict';
 
-const BANK = require('./content/bank').concat(require('./content/bank2'));
+const BANK = require('./content/bank')
+  .concat(require('./content/bank2'))
+  .concat(require('./content/bank3'));
 
 const CATEGORIES = {
   islamic: 'التاريخ الإسلامي',
@@ -9,12 +11,13 @@ const CATEGORIES = {
   geography: 'جغرافيا مصر',
   science: 'علوم',
   arabic: 'لغة عربية',
+  cinema: 'سينما مصرية',
   math: 'رياضيات',
 };
 
 // Categories a numeric tie-break question can be drawn from.
 const HISTORY_CATS = ['islamic', 'egypt', 'pharaoh'];
-const ALL_CATS = ['islamic', 'egypt', 'pharaoh', 'geography', 'science', 'arabic'];
+const ALL_CATS = ['islamic', 'egypt', 'pharaoh', 'geography', 'science', 'arabic', 'cinema'];
 
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 9000);
 
@@ -37,39 +40,85 @@ function fmt(n) {
 
 /** Build one arithmetic question with four options. */
 function makeMathQuestion(level = 1) {
-  const ops = level <= 1 ? ['+', '-'] : level === 2 ? ['+', '-', '×'] : ['+', '-', '×', '÷'];
-  const op = ops[rand(ops.length)];
-  let a, b, answer;
-  if (op === '+') {
-    a = 10 + rand(level <= 1 ? 40 : 90);
-    b = 5 + rand(level <= 1 ? 30 : 70);
-    answer = a + b;
-  } else if (op === '-') {
-    a = 20 + rand(level <= 1 ? 60 : 120);
-    b = 1 + rand(a - 1);
-    answer = a - b;
-  } else if (op === '×') {
-    a = 2 + rand(level === 2 ? 9 : 12);
-    b = 2 + rand(level === 2 ? 9 : 12);
-    answer = a * b;
+  const L = Math.min(3, Math.max(1, level));
+  let text;
+  let answer;
+
+  if (L === 1) {
+    if (Math.random() < 0.5) {
+      const a = 12 + rand(70);
+      const b = 6 + rand(50);
+      text = `${a} + ${b}`;
+      answer = a + b;
+    } else {
+      const a = 30 + rand(90);
+      const b = 5 + rand(a - 5);
+      text = `${a} − ${b}`;
+      answer = a - b;
+    }
+  } else if (L === 2) {
+    const kind = rand(3);
+    if (kind === 0) {
+      const a = 12 + rand(28);
+      const b = 3 + rand(7);
+      const c = 4 + rand(20);
+      text = `(${a} + ${b}) × ${c}`;
+      answer = (a + b) * c;
+    } else if (kind === 1) {
+      const b = 3 + rand(9);
+      const answerQ = 6 + rand(18);
+      const a = b * answerQ;
+      text = `${a} ÷ ${b}`;
+      answer = answerQ;
+    } else {
+      const a = 40 + rand(60);
+      const b = 2 + rand(8);
+      const c = 10 + rand(60);
+      text = `${a} × ${b} − ${c}`;
+      answer = a * b - c;
+    }
   } else {
-    b = 2 + rand(9);
-    answer = 2 + rand(11);
-    a = b * answer;
+    const kind = rand(3);
+    if (kind === 0) {
+      const p = [15, 20, 25, 30, 40, 45, 60, 75][rand(8)];
+      const n = 20 * (3 + rand(28));
+      text = `${p}٪ من ${n}`;
+      answer = (p * n) / 100;
+    } else if (kind === 1) {
+      const g = [2, 3, 4, 5, 8][rand(5)];
+      const f = 1 + rand(g - 1);
+      const n = g * (6 + rand(16));
+      text = `(${f}/${g}) من ${n}`;
+      answer = (n / g) * f;
+    } else {
+      const a = 30 + rand(70);
+      const b = 10 + rand(50);
+      const c = 2 + rand(7);
+      const d = 20 + rand(60);
+      text = `(${a} + ${b}) × ${c} − ${d}`;
+      answer = (a + b) * c - d;
+    }
   }
 
   const opts = new Set([answer]);
-  while (opts.size < 4) {
-    const delta = [1, -1, 2, -2, 3, -3, 5, -5, 10, -10][rand(10)];
+  const deltas = [1, -1, 2, -2, 3, -3, 5, -5, 10, -10, 15, -15, 20, -20, 25, -25, 50, -50];
+  let guard = 0;
+  while (opts.size < 4 && guard++ < 60) {
+    const delta = deltas[rand(deltas.length)];
     const cand = answer + delta;
-    if (cand >= 0 && cand !== answer) opts.add(cand);
+    if (cand >= 0 && Number.isInteger(cand) && cand !== answer) opts.add(cand);
+  }
+  let extra = 1;
+  while (opts.size < 4) {
+    const cand = answer + 7 * extra++;
+    if (cand >= 0) opts.add(cand);
   }
   const options = shuffle(Array.from(opts));
   return {
     id: 'math-' + Math.random().toString(36).slice(2, 9),
     cat: 'math',
-    diff: level,
-    q: `احسب: ${fmt(a)} ${op} ${fmt(b)} = ؟`,
+    diff: L,
+    q: `احسب: ${text} = ؟`,
     opts: options.map(fmt),
     a: options.indexOf(answer),
   };

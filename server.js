@@ -173,6 +173,21 @@ io.on('connection', (socket) => {
     broadcast(ctx.room);
   });
 
+  socket.on('room:questionsPerRound', (payload = {}) => {
+    const ctx = current();
+    if (!ctx) return;
+    ctx.room.setQuestionsPerRound(ctx.player.id, payload.count);
+    broadcast(ctx.room);
+  });
+
+  socket.on('match:end', () => {
+    const ctx = current();
+    if (!ctx) return;
+    const res = ctx.room.endMatch(ctx.player.id);
+    if (res && res.error) sendError(res.error);
+    broadcast(ctx.room);
+  });
+
   socket.on('target:select', (payload = {}) => {
     const ctx = current();
     if (!ctx) return;
@@ -215,7 +230,7 @@ io.on('connection', (socket) => {
   socket.on('room:leave', () => {
     const ctx = current();
     if (!ctx) return;
-    ctx.room.removePlayer(ctx.player.id);
+    ctx.room.leaveMatch(ctx.player.id);
     socket.leave(ctx.room.code);
     socketIndex.delete(socket.id);
     broadcast(ctx.room);
