@@ -586,7 +586,7 @@ body { position: relative; }
 }
 
 .options.war-mode { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.options.war-mode .war { flex: 1; justify-content: center; gap: 14px; }
+.options.war-mode .war { flex: 1; justify-content: flex-start; gap: 12px; padding-top: 2px; }
 .options.war-mode .war-row {
   flex: 0 0 auto;
   grid-template-rows: auto auto auto;

@@ -2,8 +2,9 @@
 
 /* ================= أدوات مساعدة ================= */
 const $ = (sel) => document.querySelector(sel);
-const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-const ar = (n) => String(n).replace(/\d/g, (d) => AR_DIGITS[+d]);
+const AR_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+// الأرقام في الواجهة كلها لاتينية (0-9) والنص العربي زي ما هو
+const ar = (n) => String(n);
 
 const COLORS = { blue: '#3b82f6', red: '#ef4444', green: '#22c55e', gold: '#eab308' };
 
@@ -462,7 +463,7 @@ function renderPanel() {
     if (myAnswer === i) btn.classList.add('picked');
     if (revealed && correctIndex === i) btn.classList.add('correct');
     if (revealed && myAnswer === i && correctIndex !== i) btn.classList.add('wrong');
-    const ltr = /^[\d٠-٩]/.test(text) ? ' dir="ltr" style="text-align:right"' : '';
+    const ltr = /^[\d0-9]/.test(text) ? ' dir="ltr" style="text-align:right"' : '';
     btn.innerHTML = `<span class="num">${ar(i + 1)}</span><span${ltr}>${escapeHtml(text)}</span>`;
     btn.disabled = !you || you.answered || state.phase !== 'question';
     btn.addEventListener('click', () => {

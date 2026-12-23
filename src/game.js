@@ -49,7 +49,7 @@ const HELPER_KEYS = ['fifty', 'time', 'shield', 'swap'];
 
 const HELPERS = {
   fifty: { key: 'fifty', name: 'حذف إجابتين', icon: '✂️', desc: 'بيشيل اختيارين غلط من السؤال.' },
-  time: { key: 'time', name: 'وقت إضافي', icon: '⏳', desc: 'بيزود ١٠ ثواني على وقتك في السؤال.' },
+  time: { key: 'time', name: 'وقت إضافي', icon: '⏳', desc: 'بيزود 10 ثواني على وقتك في السؤال.' },
   shield: { key: 'shield', name: 'درع القلعة', icon: '🛡️', desc: 'بيحمي قلعة واحدة من الاستيلاء عليها في الجولة.' },
   swap: { key: 'swap', name: 'تبديل السؤال', icon: '🔄', desc: 'بيجيب لك سؤال تاني من نفس التصنيف.' },
 };
@@ -253,7 +253,7 @@ class Room {
 
   // ---------- players ----------
   addPlayer(name) {
-    if (this.players.size >= MAX_PLAYERS) return { error: 'الغرفة كاملة (٤ لاعبين كحد أقصى).' };
+    if (this.players.size >= MAX_PLAYERS) return { error: 'الغرفة كاملة (4 لاعبين كحد أقصى).' };
     if (this.phase !== PHASE.LOBBY && this.phase !== PHASE.GAME_OVER) {
       return { error: 'اللعبة بدأت بالفعل، مش ممكن تنضم دلوقتي.' };
     }
@@ -414,7 +414,7 @@ class Room {
     this.endReason = null;
     this.captures = [];
     this.penaltyFlags.clear();
-    this.log_('كل اللاعبين جاهزين — اللعبة هتبدأ بعد ٥ ثواني.');
+    this.log_('كل اللاعبين جاهزين — اللعبة هتبدأ بعد 5 ثواني.');
     this.setPhase(PHASE.COUNTDOWN, TIMING.countdown, this.beginRound);
   }
 
@@ -694,7 +694,7 @@ class Room {
     if (this.phase !== PHASE.TIEBREAK || !this.tiebreak) return { error: 'مش وقت السؤال الفيصلي.' };
     if (!this.tiebreak.candidates.includes(playerId)) return { error: 'مش من المشاركين في الفيصلي.' };
     if (this.tiebreak.answers.has(playerId)) return { error: 'جاوبت خلاص.' };
-    const raw = String(value).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const raw = String(value).replace(/[0-9]/g, (d) => '0123456789'.indexOf(d));
     const v = Number(raw.replace(/[^\d.-]/g, ''));
     if (!Number.isFinite(v)) return { error: 'اكتب رقم صحيح.' };
     this.tiebreak.answers.set(playerId, { value: v, at: Date.now() });

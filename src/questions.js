@@ -136,8 +136,8 @@ function makeTiebreakQuestion(round = 1) {
   const q = candidates[rand(candidates.length)] || BANK[0];
   // Derive a numeric answer from the option text when possible.
   const pick = q.opts[q.a];
-  const numeric = pick.replace(/[^\d٠-٩]/g, '');
-  const western = numeric.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const numeric = pick.replace(/[^\d0-9]/g, '');
+  const western = numeric.replace(/[0-9]/g, (d) => '0123456789'.indexOf(d));
   if (!western) {
     const mq = makeMathQuestion(2);
     return { id: mq.id, cat: 'math', q: mq.q, answer: Number(mq.opts[mq.a]), text: mq.q };
